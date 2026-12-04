@@ -1,0 +1,6 @@
+<a id="adding-bells-and-whistles-to-the-training-loop"></a>
+# 在训练循环中添加附加功能
+
+主要章节使用了一个相对简单的训练函数来保持代码的可读性并在页面限制内适合第 5 章。或者，我们可以添加线性预热、余弦衰减计划和梯度裁剪，以提高训练稳定性和收敛性。
+
+您可以在[附录 D：向训练循环中添加附加功能](../../appendix-D/01_main-chapter-code/appendix-D.ipynb) 中找到此更复杂的训练函数的代码。

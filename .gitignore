@@ -1,0 +1,18 @@
+# Model weights & checkpoints (exceed GitHub 100MB limit)
+*.pth
+*.pt
+*.ckpt*
+*.bin
+*.safetensors
+
+# Datasets
+Models/reproduce/ViT-pytorch/train/data/
+
+# Python / Jupyter / IDE caches
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.vs/
+.vscode/
+.DS_Store
+Thumbs.db
