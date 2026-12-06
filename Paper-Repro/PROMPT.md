@@ -34,6 +34,7 @@
   - `model.py`：核心网络架构与创新模块（纯 PyTorch 实现，若涉及纯数组运算则配合 NumPy 清晰展示）。
   - `loss.py`：完整损失函数实现（显式展示数值稳定性、Mask、梯度截断 `detach`、SFT 的 `ignore_index=-100` / logits shift 等关键细节）。
   - `train.py`：端到端训练 / 微调 / SFT 主流程（包含固定随机种子、设备管理、前向/反向/梯度裁剪、学习率调度、Checkpoint 保存示例、**TensorBoard** 记录 Loss/LR/Grad Norm，以及 **Matplotlib** 自动绘制并保存训练曲线与关键中间结果可视化图，如 Attention 热力图/预测对比图）。
+  - `test.py`：独立完整的推理测试与评估脚本（加载训练保存的 Checkpoint，严格区分 `model.eval()` 与 `torch.no_grad()`，实现论文核心评测指标的纯 NumPy/PyTorch 计算、源域/跨域或消融对比表格打印、带 `torch.cuda.synchronize()` 的单图推理耗时/FPS 测速，以及 **Matplotlib** 自动保存测试集预测对比图与指标曲线）。
   - `sanity_check.py`：一键健康检查脚本，支持命令行参数 `--target reference` 和 `--target practice`，至少包含：
     1. 前向输出 Shape 检查；
     2. 反向传播梯度流检查（确认所有可训练参数 `grad` 非空、无 `NaN/Inf`）；
@@ -52,7 +53,7 @@
 4. **讲透关键难点**：
    - 遇到广播机制、掩码（mask）、`detach()`、`register_buffer`、数值稳定性（如减去最大值防 softmax 溢出）、SFT label 移位等新手易错点，用简明中文注释讲清楚“为什么这么写、不这么写会出什么错”。
 5. **可运行验证**：
-   - 生成完代码后，请在本地直接运行 `sanity_check.py --target reference` 和一次极短步数的 `train.py`（如 10~20 step），确保零报错、可复现、图表正常生成。
+   - 生成完代码后，请在本地直接运行 `sanity_check.py --target reference`、一次极短步数的 `train.py`（如 10~20 step）以及 `test.py`（加载刚保存的 checkpoint 完成评估与绘图），确保训练-测试完整闭环零报错、可复现、图表正常生成。
 6. **同步更新总进度表**：
    - 更新 `Paper-Repro/README.md` 中的复现进度追踪表。
 
@@ -76,7 +77,7 @@
 1. **正确性与论文对齐**：核心公式、Mask、Loss 计算、梯度流（是否误断计算图或漏掉 `detach`）、SFT/微调中的冻结参数与标签对齐是否正确？
 2. **张量维度与广播安全**：是否存在隐患（如隐式广播导致维度悄悄变错、`view` 替代 `reshape/permute` 导致语义错位）？
 3. **PyTorch / NumPy 编码地道度**：有没有多余的 Python `for` 循环可以向量化？有没有更好的惯用写法（如广播、`einsum`、`einops`、`register_buffer`、`with torch.no_grad()` 等）？
-4. **数值稳定性与训练工程细节**：是否存在除零、`log(0)`、`exp` 溢出、忘记 `optimizer.zero_grad()`、`model.train()/eval()` 切换错误、设备不一致等问题？
+4. **数值稳定性与训练/测试工程细节**：是否存在除零、`log(0)`、`exp` 溢出、忘记 `optimizer.zero_grad()`、`model.train()/eval()` 与 `torch.no_grad()` 切换错误、推理测速漏掉 `torch.cuda.synchronize()`、评测指标边界条件（空预测/空 GT）未处理、设备不一致等问题？
 5. **自动验算**：帮我运行 `sanity_check.py --target practice`，如果未通过请定位根因（优先给我思路提示，不要直接替我全覆盖重写，除非我明确要求）。
 6. **沉淀复盘文档**：把本次 Review 发现的问题、优秀点、以及我需要重点巩固的 PyTorch/NumPy 知识点，整理写入 `Paper-Repro/<编号>_<论文简称>/practice/review.md`。
 ```

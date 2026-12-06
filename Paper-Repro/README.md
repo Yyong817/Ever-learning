@@ -11,7 +11,7 @@
    - 阅读 `notes.md` 的张量维度流转与训练配方。
    - 在 IDE 中对 `reference/` 打断点单步运行，亲眼观察每个 Tensor 的 `shape`、`dtype`、数值范围及梯度流向。
 3. **合上答案，独立从头手敲（`practice/`）**
-   - 按模块逐一重写：`dataset.py` → `model.py` → `loss.py` → `train.py`（含微调 / SFT / 可视化等完整步骤）。
+   - 按模块逐一重写：`dataset.py` → `model.py` → `loss.py` → `train.py` → `test.py`（完整闭环：数据、模型、损失、训练/微调、推理测试与指标评估）。
 4. **一键验证 + Diff 复盘**
    - 用同一套 `sanity_check.py` 验证 `practice/` 的前向 Shape、梯度回传、单 Batch 过拟合与数值对齐。
    - 让 AI 对 `practice/` 做 Code Review，把踩过的坑沉淀到 `practice/review.md`。
@@ -33,12 +33,14 @@ Paper-Repro/
     │   ├── model.py             # 核心网络架构与创新模块（纯 PyTorch + NumPy）
     │   ├── loss.py              # 损失函数（含数值稳定性与 Mask / Detach 细节）
     │   ├── train.py             # 训练 / 微调 / SFT 主流程 + TensorBoard 日志 + Matplotlib 可视化
+    │   ├── test.py              # 推理测试与评估主流程（加载权重、eval/no_grad、论文核心指标、推理耗时、结果可视化）
     │   └── sanity_check.py      # 自动化健康检查（支持 --target reference / practice）
     └── practice/                # 个人从头手敲区（结构与 reference 一致）
         ├── dataset.py
         ├── model.py
         ├── loss.py
         ├── train.py
+        ├── test.py
         └── review.md            # 手敲踩坑笔记 & AI Code Review 记录
 ```
 
