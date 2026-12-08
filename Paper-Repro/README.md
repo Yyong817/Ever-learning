@@ -62,3 +62,4 @@ Paper-Repro/
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: |
 | 01 | [01_PF-RPN](./01_PF-RPN/notes.md) | CV / Prompt-Free Universal RPN | [tangqh03/PF-RPN](https://github.com/tangqh03/PF-RPN) | [x] | [ ] | [ ] |
 | 02 | [02_WeVisOne](./02_WeVisOne/notes.md) | VLM / Unified Visual Perception (Obj→Pixel) | [Tencent/WeVisOne-VL](https://github.com/Tencent/WeVisOne-VL) | [x] | [ ] | [ ] |
+| 03 | [03_valen_decision_2b](./03_valen_decision_2b/notes.md) | VLM / System-One Decision & BBox Grounding（模式四） | [Valen-Team/Valen](https://github.com/Valen-Team/Valen) | [x] | - | - |

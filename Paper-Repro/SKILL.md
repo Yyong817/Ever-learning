@@ -6,10 +6,12 @@ description: >-
   paper into `Paper-Repro/<id>_<short_name>/` with `notes.md`, modular
   `reference/` code, `sanity_check.py`, and an empty `practice/` workspace,
   (2) get a strict Code Review comparing their hand-written `practice/`
-  implementation against `reference/` and record takeaways in `review.md`, or
+  implementation against `reference/` and record takeaways in `review.md`,
   (3) reproduce a streamlined, functionally equivalent pure-PyTorch model from
   a paper and its open-source repo and directly test it with existing official
-  pretrained weights.
+  pretrained weights, or (4) reproduce a streamlined, functionally equivalent
+  pure-PyTorch model directly from an open-source repository (without a paper)
+  and test it with existing official pretrained weights.
 ---
 
 # AI 论文极简复现与代码陪练（Paper Repro Coach）
@@ -25,6 +27,8 @@ description: >-
 - **模式二：独立手敲 Code Review（Review）** — 用户已在 `Paper-Repro/<编号>_<论文简称>/practice/` 中手敲完代码，要求对照 `reference/` 进行审核、自动验算并沉淀 `review.md`。
 - **模式三：开源模型精简复现与官方权重测试（Model-Only & Pretrained Test）** — 用户已有论文及开源代码仓库，只想用纯 PyTorch 精简复现核心模型（不影响原有功能），并直接加载现有官方预训练权重完成推理测试、达到预期效果，无需训练流程与 `practice/` 手敲区。
   - 若用户未提供完整信息，先简短询问：论文/开源仓库地址（或本地路径）、官方预训练权重路径或来源、测试输入样本及期望验证的效果（如特征提取、预测输出、可视化或与官方输出对齐）。
+- **模式四：无论文开源仓库精简复现与官方权重测试（Repo-Only Model & Pretrained Test）** — 没有对应论文，但有开源代码仓库（及官方预训练权重、README/Model Card 等，例如 `Valen-Team/Valen` 这类工程开源项目），用户只想基于开源源码用纯 PyTorch 精简复现功能等价的核心模型，并直接加载现有官方权重完成推理测试、达到预期效果。
+  - 若用户未提供完整信息，先简短询问：开源仓库地址（或本地路径）、官方预训练权重路径或来源（如 Hugging Face ID / 本地权重）、目标模型规格（如 `0.8B` / `2B`）、测试输入样本及期望验证的效果。
 
 ---
 
@@ -154,3 +158,33 @@ description: >-
 2. **推理效果验证**：运行 `test.py` 在真实测试输入上跑通端到端推理，确认输出无 `NaN/Inf` 且达到用户预期效果（如可视化结果正常、预测/特征合理）；
 3. **数值一致性核对（若本地有官方实现环境）**：在相同输入与相同权重下，对比精简模型与官方模型输出的 `max_abs_diff` / `torch.allclose`，验证精度对齐；
 4. 若仓库中存在 `Paper-Repro/README.md`，同步更新进度表。
+
+---
+
+## 模式四：无论文开源仓库精简复现与官方权重测试
+
+目标目录：`Paper-Repro/<编号>_<项目简称>/`（或用户指定的目录）。
+
+本模式适用于**没有论文、但已开源代码仓库与预训练权重**的项目。除输入来源与文档/注释对齐方式改为“以源码为准”外，**其余所有要求与模式三完全一致**（聚焦纯 PyTorch 精简模型 + 加载现有官方权重 + 推理测试达标，不生成 `train.py`、`loss.py`、合成训练 `dataset.py`、TensorBoard 日志或 `practice/` 练习区，除非用户额外要求）。
+
+### 1. 源码解析与对齐规则（无论文适配）
+
+1. **以开源源码与配置为唯一事实来源**：
+   - 直接阅读官方仓库源码、`README.md`、`config.json` / Model Card 与官方推理示例，理清核心网络结构、自定义模块（如特殊 Attention Mask、定制 Head）、前处理与后处理流程。
+   - **严禁靠猜测补全未确认的设计**：所有超参数、归一化 `eps`、插值方式、激活函数近似模式、Token/图像预处理参数必须严格以官方源码与 `config.json` 为准。
+2. **注释改为“源码位置对齐”**：
+   - 由于没有论文公式编号，核心模块与关键算子旁标注对应的**官方源码相对路径与类/方法名**（例如：`# Official: valen/modeling/qwen/modeling_valen.py :: GroundingHead.forward`），并用简明中文讲透该模块相比常见基线的改动与易错细节。
+3. **`notes.md`（精简源码拆解版）**：
+   - 不强求论文公式或消融实验表，重点记录：
+     1. **项目定位与核心改动**：该模型解决什么问题？相比所基于的通用底座（如 Qwen/ViT）新增或修改了哪些核心模块；
+     2. **Tensor 形状流转**：从输入预处理到最终输出（如 logits / 概率分布 / bbox）的张量维度变化；
+     3. **精简剥离清单**：相比官方仓库去除了哪些部署/训练壳子（如 vLLM/SGLang 适配、分布式、复杂配置等）；
+     4. **权重加载与键名映射说明**（如有）。
+
+### 2. 模型精简、文件结构、编码规范与本地验证
+
+以下要求**完全沿用模式三**：
+- **源码脱水不降质 & 权重严格加载**：剥离冗余框架壳子且保证功能与数值完全等价；编写清晰的权重读取与键名映射逻辑，通过 `strict=True`（或显式核对 `missing_keys` / `unexpected_keys`）确保推理参数 100% 精准加载。
+- **精简文件结构**：在目标目录生成 `model.py`、`weights.py`（轻量时可合并）、`test.py`（或 `infer.py`）以及上述精简版 `notes.md`。
+- **编码规范**：纯 PyTorch 极简风格、关键张量变换强制标注 Shape 注释、允许推理必需的轻量基础库（如 `PIL`/`safetensors`/`einops`），避免引入与核心推理无关的重型依赖。
+- **可运行验证**：在本地实测官方权重加载零遗漏、真实测试样本跑通端到端推理并达到预期效果（无 `NaN/Inf`）；若本地有官方运行环境，额外验证输出数值一致性（`max_abs_diff` / `torch.allclose`）；若仓库存在 `Paper-Repro/README.md`，同步更新进度表。
