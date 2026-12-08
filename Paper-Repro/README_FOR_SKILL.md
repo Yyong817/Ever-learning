@@ -49,7 +49,28 @@
 
 ---
 
-## 二、常用进阶用法
+## 二、模式三：开源模型精简复现与官方权重测试
+
+当你已有论文、开源代码仓库与官方预训练权重，**不需要从零训练或 `practice/` 手敲练习**，只想用纯 PyTorch 精简复现功能等价的核心模型、直接加载现有权重跑通推理测试并达到预期效果时，可触发模式三：
+
+```text
+/paper-repro-coach 使用模式三，帮我精简复现模型并用官方权重测试：
+- 编号与目录名：02_visual_jev（可选，也可指定目标目录）
+- 论文 / 开源仓库：<论文标题或开源仓库地址 / 本地路径>
+- 官方权重路径：<本地 .pth/.pt/.safetensors 路径或权重来源>
+- 测试输入与预期效果：<例如：用指定测试样本完成推理、输出预测/可视化结果，并与官方模型对齐>
+```
+
+**AI 将为你生成并验证：**
+- **`model.py`**：纯 PyTorch 精简模型实现，剥离官方仓库中的分布式、Hydra/YAML 复杂配置、训练循环与重型框架封装，严格保留所有影响推理功能与数值精度的关键细节（如归一化 `eps`、位置编码插值、掩码等）并标注 Tensor Shape。
+- **`weights.py`**（轻量时合并至 `model.py` 或 `test.py`）：读取 `.pth` / `.pt` / `.bin` / `.safetensors` 权重，完成前缀清洗与键名映射，通过 `strict=True`（或显式核对 `missing_keys` / `unexpected_keys`）确保推理所需参数 100% 精准加载。
+- **`test.py`**（或 `infer.py`）：包含与官方一致的预处理、`model.eval()` + `torch.no_grad()` 权重加载推理、真实样本效果输出/可视化及推理耗时统计。
+- **`notes.md`（精简版）**：记录 Tensor 形状流转、相比官方仓库剥离的冗余模块以及权重键名映射说明。
+- **不生成** `train.py`、`loss.py`、合成训练 `dataset.py`、TensorBoard 日志与 `practice/` 练习区，并在本地实测权重加载与推理达标（若本地有官方环境，额外校验 `max_abs_diff` / `torch.allclose` 数值一致性）。
+
+---
+
+## 三、常用进阶用法
 
 - **只复现单个模块 / 指定重点**：在模式一中说明“重点讲透 Attention Mask 与广播细节”，AI 会在对应位置强化中文解析与注释。
 - **手敲卡壳时求提示（不剧透完整代码）**：
@@ -63,7 +84,7 @@
 
 ---
 
-## 三、文件位置与同步说明
+## 四、文件位置与同步说明
 
 - **本地全局 Skill 指令**：`C:\Users\JuWei\.gemini\config\skills\paper-repro-coach\SKILL.md`
 - **本地使用说明**：`C:\Users\JuWei\.gemini\config\skills\paper-repro-coach\README.md`

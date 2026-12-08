@@ -4,9 +4,12 @@ description: >-
   Guides deep learning paper minimal reproduction and hands-on coding practice
   in PyTorch/NumPy. Use when the user wants to (1) minimally reproduce an AI/ML
   paper into `Paper-Repro/<id>_<short_name>/` with `notes.md`, modular
-  `reference/` code, `sanity_check.py`, and an empty `practice/` workspace, or
+  `reference/` code, `sanity_check.py`, and an empty `practice/` workspace,
   (2) get a strict Code Review comparing their hand-written `practice/`
-  implementation against `reference/` and record takeaways in `review.md`.
+  implementation against `reference/` and record takeaways in `review.md`, or
+  (3) reproduce a streamlined, functionally equivalent pure-PyTorch model from
+  a paper and its open-source repo and directly test it with existing official
+  pretrained weights.
 ---
 
 # AI 论文极简复现与代码陪练（Paper Repro Coach）
@@ -20,6 +23,8 @@ description: >-
 - **模式一：论文极简复现（Reproduce）** — 用户提供论文标题、链接、PDF 或开源仓库地址，要求生成 `notes.md` 与 `reference/` 标准答案。
   - 若用户未提供论文信息或目录名，先简短询问：论文标题/链接/PDF、是否有官方开源代码、期望的编号与目录名（默认顺延 `Paper-Repro/` 下现有编号）、以及重点想学习的模块。
 - **模式二：独立手敲 Code Review（Review）** — 用户已在 `Paper-Repro/<编号>_<论文简称>/practice/` 中手敲完代码，要求对照 `reference/` 进行审核、自动验算并沉淀 `review.md`。
+- **模式三：开源模型精简复现与官方权重测试（Model-Only & Pretrained Test）** — 用户已有论文及开源代码仓库，只想用纯 PyTorch 精简复现核心模型（不影响原有功能），并直接加载现有官方预训练权重完成推理测试、达到预期效果，无需训练流程与 `practice/` 手敲区。
+  - 若用户未提供完整信息，先简短询问：论文/开源仓库地址（或本地路径）、官方预训练权重路径或来源、测试输入样本及期望验证的效果（如特征提取、预测输出、可视化或与官方输出对齐）。
 
 ---
 
@@ -106,3 +111,46 @@ description: >-
 4. **数值稳定性与训练/测试工程细节**：检查除零、`log(0)`、`exp` 溢出、漏写 `optimizer.zero_grad()`、`model.train()/eval()` 与 `torch.no_grad()` 切换错误、推理测速漏掉 `torch.cuda.synchronize()`、评测指标边界条件（空预测/空 GT）未处理、设备不一致等问题。
 5. **自动验算**：运行 `sanity_check.py --target practice`。若未通过，定位根因并**优先给出思路提示与关键排查点，不要直接全覆盖替用户重写**（除非用户明确要求直接修改）。
 6. **沉淀复盘文档**：将本次 Review 发现的问题、代码亮点、以及需要重点巩固的 PyTorch/NumPy 知识点，整理写入 `Paper-Repro/<编号>_<论文简称>/practice/review.md`。
+
+---
+
+## 模式三：开源模型精简复现与官方权重测试
+
+目标目录：`Paper-Repro/<编号>_<论文简称>/`（或用户指定的目录）。
+
+本模式聚焦于**“纯 PyTorch 精简模型 + 加载现有官方权重 + 推理测试达标”**，**不生成** `train.py`、`loss.py`、合成训练 `dataset.py`、TensorBoard 日志或 `practice/` 练习区（除非用户额外要求）。
+
+### 1. 源码精简与功能等价原则
+
+1. **脱水不降质（功能完全等价）**：
+   - 阅读官方开源仓库，剥离多卡分布式、复杂配置系统（Hydra/YAML/Registry）、训练循环、日志壳子、历史兼容分支与重型外部框架封装，只提炼模型推理所需的**核心网络结构、前处理与后处理逻辑**。
+   - **严禁删减或魔改影响数值精度与推理功能的细节**（如归一化 `eps`、位置编码插值方式、RoPE/Mask 逻辑、`bias` 开关、激活函数近似模式、图像归一化均值/方差等），确保精简模型与官方模型在数学与功能上完全等价。
+2. **权重对齐与严格加载**：
+   - 优先保持模块命名与参数形状同官方 Checkpoint 直接兼容；若为了代码极简而重构了层级或合并/拆分了子模块，必须编写清晰、显式的**权重键名映射（key mapping）**逻辑，处理常见前缀（如 `module.`、`model.`、`encoder.`、`ema.`）及不同权重格式（`.pth` / `.pt` / `.bin` / `.safetensors`）。
+   - 加载权重时必须校验完整性：优先使用 `strict=True`；若官方权重包含仅用于训练的头部或分支（如投影头、Teacher 分支），需显式过滤并打印 `missing_keys` 与 `unexpected_keys`，确保推理所需的全部参数 100% 精准加载，杜绝静默漏载。
+
+### 2. 必须生成的精简文件结构
+
+在目标目录下按极简原则生成以下文件（复杂模型可适当拆分子模块文件）：
+
+- **`model.py`**：纯 PyTorch 精简模型实现，保持清晰的 Tensor Shape 注释，并标注从官方源码保留下来的关键工程细节（如特殊初始化、插值模式、数值稳定项等）。
+- **`weights.py`**（轻量时也可直接合并进 `model.py` 或 `test.py`）：负责读取官方权重文件、执行键名映射/前缀清洗与严格加载校验。
+- **`test.py`**（或 `infer.py`）：端到端权重加载与推理测试脚本，包含：
+  - 与官方完全一致的输入预处理（Resize / Crop / Normalize / Tokenize 等）；
+  - 加载官方权重并严格切换 `model.eval()` 与 `torch.no_grad()`；
+  - 对真实测试样本（或用户指定数据）执行完整推理、后处理与结果展示/保存（如打印预测结果、特征统计、或保存可视化对比图）；
+  - 推理耗时统计（GPU 下带 `torch.cuda.synchronize()`）。
+- **`notes.md`**（精简版）：简要记录模型 Tensor 形状流转、相比官方仓库精简剥离了哪些模块、以及官方权重的加载与键名映射说明（如有）。
+
+### 3. 编码规范
+
+- 沿用本 Skill 的纯 PyTorch 极简风格、拒绝训练/推理黑盒框架封装、关键张量变换标注 Shape 注释。
+- 允许使用该模型推理确实必需的轻量基础库（如 `PIL`/`cv2` 读图、`safetensors` 读权重、`einops` 等），避免引入官方仓库里与核心推理无关的重型依赖。
+
+### 4. 可运行验证与效果确认
+
+生成代码后，必须在本地实际运行验证：
+1. **权重加载验证**：实际加载用户提供的官方权重，确认推理所需参数全部匹配加载、无形状冲突或异常缺失；
+2. **推理效果验证**：运行 `test.py` 在真实测试输入上跑通端到端推理，确认输出无 `NaN/Inf` 且达到用户预期效果（如可视化结果正常、预测/特征合理）；
+3. **数值一致性核对（若本地有官方实现环境）**：在相同输入与相同权重下，对比精简模型与官方模型输出的 `max_abs_diff` / `torch.allclose`，验证精度对齐；
+4. 若仓库中存在 `Paper-Repro/README.md`，同步更新进度表。
